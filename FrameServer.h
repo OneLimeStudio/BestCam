@@ -11,6 +11,8 @@
 #define MUTEX_NAME      L"Global\\BestCam_Mutex"
 
 // Data layout of the shared memory mapping
+// 24 bytes (width..frameIndex) are written by the companion script every
+// frame; NV12 data follows immediately (offset 24). Matches upstream.
 #pragma pack(push, 1)
 struct SharedMemHeader
 {
@@ -18,8 +20,8 @@ struct SharedMemHeader
     UINT32  height;
     UINT32  stride;
     UINT32  frameSize;
-    UINT64  frameIndex; // Monotonically increasing index for each new frame
-    UINT8   data[1];    // Start of the NV12 frame buffer
+    UINT64  frameIndex;      // Monotonically increasing index for each new frame
+    UINT8   data[1];         // Start of the NV12 frame buffer (offset 24)
 };
 #pragma pack(pop)
 
@@ -30,7 +32,7 @@ public:
     ~FrameServer();
 
     HRESULT Initialize();
-    HRESULT GetLatestFrame(BYTE** data, DWORD* length, UINT64* frameIndex);
+    HRESULT CopyLatestFrame(BYTE* dst, DWORD capacity, DWORD* length, UINT64* frameIndex);
 
     UINT32 GetWidth() const;
     UINT32 GetHeight() const;
